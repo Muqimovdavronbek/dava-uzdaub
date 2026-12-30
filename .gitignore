@@ -1,0 +1,32 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+*.log
+
+# Flutter / Android build artifacts
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+*.jks
+*.keystore
+
+# Local runtime media & SQLite database
+workspace_data/
+*.db
+*.db-shm
+*.db-wal
+*.mkv
+*.mp4
+*.wav
+*.flac
+*.mp3

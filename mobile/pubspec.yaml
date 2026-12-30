@@ -1,0 +1,26 @@
+name: uzdub_mobile
+description: "UzDub Studio — Kino va Anime Dublyaj hamda Subtitr Studiyasi (Android)"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  shared_preferences: ^2.5.3
+  image_picker: ^1.2.2
+  url_launcher: ^6.3.3
+  path_provider: ^2.1.5
+  share_plus: ^10.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
