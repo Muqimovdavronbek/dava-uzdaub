@@ -1,7 +1,8 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -16,7 +17,7 @@ import {
   Users,
   Volume2,
 } from "lucide-react";
-import { api, formatTimecode, getWsUrl } from "@/lib/api";
+import { api, DEFAULT_VOICES, formatTimecode, getDownloadUrl, getWsUrl } from "@/lib/api";
 import type { JobRecord, SegmentItem, SpeakerProfile, VoicePreset } from "@/lib/types";
 
 const EMOTIONS = [
@@ -28,11 +29,13 @@ const EMOTIONS = [
   { id: "whisper", label: "Pichirlash" },
 ];
 
-export default function JobStudioPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function JobEditorInner() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id") || "";
+
   const [job, setJob] = useState<JobRecord | null>(null);
   const [segments, setSegments] = useState<SegmentItem[]>([]);
-  const [voices, setVoices] = useState<VoicePreset[]>([]);
+  const [voices, setVoices] = useState<VoicePreset[]>(DEFAULT_VOICES);
   const [search, setSearch] = useState("");
   const [videoTab, setVideoTab] = useState<"dubbed" | "source">("dubbed");
   const [savingSegId, setSavingSegId] = useState<number | null>(null);
@@ -43,6 +46,10 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const loadData = async () => {
+    if (!id) {
+      setError("Loyiha ID ko‘rsatilmagan");
+      return;
+    }
     try {
       const [j, segs, pr] = await Promise.all([
         api.getJob(id),
@@ -51,29 +58,39 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
       ]);
       setJob(j);
       setSegments(segs);
-      setVoices(pr.voices);
+      if (pr.voices.length > 0) setVoices(pr.voices);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Ma‘lumot yuklanmadi");
     }
   };
 
   useEffect(() => {
+    if (!id) return;
     loadData();
-    const ws = new WebSocket(getWsUrl(id));
-    ws.onmessage = (evt) => {
-      try {
-        const msg = JSON.parse(evt.data);
-        if (msg.type === "ping") return;
-        setJob((prev) => (prev ? { ...prev, ...msg } : prev));
-        if (msg.status === "completed" || msg.status === "translating" || msg.status === "synthesizing") {
-          api.getJob(id).then(setJob).catch(() => {});
-          api.getSegments(id).then(setSegments).catch(() => {});
+    let ws: WebSocket | null = null;
+    try {
+      ws = new WebSocket(getWsUrl(id));
+      ws.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "ping") return;
+          setJob((prev) => (prev ? { ...prev, ...msg } : prev));
+          if (
+            msg.status === "completed" ||
+            msg.status === "translating" ||
+            msg.status === "synthesizing"
+          ) {
+            api.getJob(id).then(setJob).catch(() => {});
+            api.getSegments(id).then(setSegments).catch(() => {});
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
-      }
-    };
-    return () => ws.close();
+      };
+    } catch {
+      // ignore ws failure
+    }
+    return () => ws?.close();
   }, [id]);
 
   const handleSaveSegment = async (seg: SegmentItem) => {
@@ -154,9 +171,14 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
 
   if (!job) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-slate-400">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-slate-400">
         {error ? (
-          <span className="text-rose-400">{error}</span>
+          <>
+            <span className="text-rose-400">{error}</span>
+            <Link href="/" className="text-xs text-amber-300 underline">
+              Bosh sahifaga qaytish
+            </Link>
+          </>
         ) : (
           <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
         )}
@@ -175,7 +197,6 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-6">
-      {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-[#0f131f]/90 p-5">
         <div className="min-w-0">
           <Link
@@ -243,7 +264,7 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
 
-      {/* Live Progress Bar */}
+      {/* Live Progress */}
       <div className="rounded-2xl border border-slate-800 bg-[#0f131f]/80 p-4">
         <div className="mb-2 flex items-center justify-between text-xs">
           <span className="font-medium text-slate-200">{job.stage_message}</span>
@@ -268,7 +289,7 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
         )}
       </div>
 
-      {/* Main 16:9 Cinema Player + Speaker Cast Panel */}
+      {/* 16:9 Player + Side Panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-8">
           <div className="overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl">
@@ -277,20 +298,20 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
                 <button
                   type="button"
                   onClick={() => setVideoTab("dubbed")}
-                  disabled={job.status !== "completed"}
+                  disabled={job.status !== "completed" || !job.output_video_path}
                   className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                    videoTab === "dubbed" && job.status === "completed"
+                    videoTab === "dubbed" && job.status === "completed" && job.output_video_path
                       ? "bg-amber-400 text-slate-950"
                       : "text-slate-400 hover:text-white disabled:opacity-40"
                   }`}
                 >
-                  O‘zbekcha Dublyaj
+                  Tayyor Video
                 </button>
                 <button
                   type="button"
                   onClick={() => setVideoTab("source")}
                   className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                    videoTab === "source" || job.status !== "completed"
+                    videoTab === "source" || job.status !== "completed" || !job.output_video_path
                       ? "bg-slate-800 text-white"
                       : "text-slate-400 hover:text-white"
                   }`}
@@ -298,7 +319,7 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
                   Asl Video
                 </button>
               </div>
-              <span className="text-[11px] text-slate-400">16:9 Cinema Preview</span>
+              <span className="text-[11px] text-slate-400">Dava Uzdaub · 16:9 Preview</span>
             </div>
 
             <div className="aspect-video w-full bg-black">
@@ -308,8 +329,8 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
                 className="h-full w-full"
                 src={
                   videoTab === "dubbed" && job.status === "completed" && job.output_video_path
-                    ? `/api/jobs/${job.id}/download/video`
-                    : `/api/jobs/${job.id}/download/source`
+                    ? getDownloadUrl(job.id, "video")
+                    : getDownloadUrl(job.id, "source")
                 }
               />
             </div>
@@ -317,24 +338,23 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 bg-[#0f131f] px-4 py-2.5">
                 <span className="text-xs text-slate-400">
                   {job.output_format === "mkv"
-                    ? "MKV (Dual-Audio + ASS) faylni to‘liq subtitr bilan ko‘rish uchun VLC/MPV pleyerda oching. Dublyaj ovozini shu yerda tinglash:"
+                    ? "MKV (Dual-Audio + ASS) faylni VLC/MPV pleyerda oching. Dublyaj ovozini shu yerda tinglash:"
                     : "Tayyor o‘zbekcha dublyaj audio treki:"}
                 </span>
                 <audio
                   controls
                   className="h-8 max-w-xs"
-                  src={`/api/jobs/${job.id}/download/audio`}
+                  src={getDownloadUrl(job.id, "audio")}
                 />
               </div>
             )}
           </div>
 
-          {/* Export / Download Bar */}
           {job.status === "completed" && (
             <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5">
               {job.output_video_path && (
                 <a
-                  href={`/api/jobs/${job.id}/download/video`}
+                  href={getDownloadUrl(job.id, "video")}
                   download
                   className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
                 >
@@ -343,15 +363,15 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
                 </a>
               )}
               <a
-                href={`/api/jobs/${job.id}/download/ass`}
+                href={getDownloadUrl(job.id, "ass")}
                 download
                 className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-slate-800"
               >
                 <Subtitles className="h-4 w-4" />
-                ASS Subtitr (Stilizatsiyalangan)
+                ASS Subtitr
               </a>
               <a
-                href={`/api/jobs/${job.id}/download/srt`}
+                href={getDownloadUrl(job.id, "srt")}
                 download
                 className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
               >
@@ -360,7 +380,7 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
               </a>
               {job.output_audio_path && (
                 <a
-                  href={`/api/jobs/${job.id}/download/audio`}
+                  href={getDownloadUrl(job.id, "audio")}
                   download
                   className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-violet-300 hover:bg-slate-800"
                 >
@@ -382,7 +402,6 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
           )}
         </div>
 
-        {/* Speaker Cast Panel OR Subtitle Customizer Panel */}
         <aside className="rounded-2xl border border-slate-800 bg-[#0f131f]/90 p-4 lg:col-span-4">
           {job.task_type === "subtitle_only" ? (
             <div className="space-y-3">
@@ -530,7 +549,7 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
         </aside>
       </div>
 
-      {/* Interactive Subtitle & Dubbing Line Editor */}
+      {/* Subtitle Editor */}
       <section className="rounded-2xl border border-slate-800 bg-[#0f131f]/90 p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -614,19 +633,21 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
                     Saqlash
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handlePreviewSegment(seg.id)}
-                    disabled={previewingSegId === seg.id}
-                    className="flex items-center gap-1 rounded-lg bg-violet-500/20 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/30"
-                  >
-                    {previewingSegId === seg.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Volume2 className="h-3.5 w-3.5" />
-                    )}
-                    Tinglash
-                  </button>
+                  {job.task_type !== "subtitle_only" && (
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewSegment(seg.id)}
+                      disabled={previewingSegId === seg.id}
+                      className="flex items-center gap-1 rounded-lg bg-violet-500/20 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/30"
+                    >
+                      {previewingSegId === seg.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5" />
+                      )}
+                      Tinglash
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -648,5 +669,19 @@ export default function JobStudioPage({ params }: { params: Promise<{ id: string
         </div>
       </section>
     </div>
+  );
+}
+
+export default function JobStudioPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+        </div>
+      }
+    >
+      <JobEditorInner />
+    </Suspense>
   );
 }

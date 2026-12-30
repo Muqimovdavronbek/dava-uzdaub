@@ -154,7 +154,7 @@ def write_ass(
     margin_v = int(st["margin_v"])
 
     header = f"""[Script Info]
-Title: UzDub Studio 16:9 Subtitles
+Title: Dava Uzdaub 16:9 Subtitles
 ScriptType: v4.00+
 WrapStyle: 0
 ScaledBorderAndShadow: yes

@@ -38,7 +38,7 @@ class _UzDubAppState extends State<UzDubApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'UzDub Studio',
+      title: 'Dava Uzdaub',
       debugShowCheckedModeBanner: false,
       theme: UzDubTheme.build(),
       home: _HomeShell(viewModel: _viewModel),
@@ -59,10 +59,10 @@ class _HomeShellState extends State<_HomeShell> {
   int _tabIndex = 0;
 
   static const _titles = [
-    'UzDub · Dublyaj Studiya',
-    'UzDub · Subtitr Yaratish',
-    'UzDub · Loyihalar',
-    'UzDub · Sozlamalar',
+    'Dava Uzdaub · Dublyaj',
+    'Dava Uzdaub · Subtitr',
+    'Dava Uzdaub · Loyihalar',
+    'Dava Uzdaub · Server',
   ];
 
   @override

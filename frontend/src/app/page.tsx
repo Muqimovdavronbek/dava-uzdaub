@@ -23,7 +23,7 @@ import {
   Volume2,
   XCircle,
 } from "lucide-react";
-import { api, formatTimecode } from "@/lib/api";
+import { api, DEFAULT_SUBTITLE_STYLES, DEFAULT_VOICES, formatTimecode } from "@/lib/api";
 import type {
   DubMode,
   GlossaryEntry,
@@ -61,9 +61,10 @@ const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 
 export default function StudioDashboard() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [voices, setVoices] = useState<VoicePreset[]>([]);
-  const [subStyles, setSubStyles] = useState<SubtitleStyleOption[]>([]);
+  const [voices, setVoices] = useState<VoicePreset[]>(DEFAULT_VOICES);
+  const [subStyles, setSubStyles] = useState<SubtitleStyleOption[]>(DEFAULT_SUBTITLE_STYLES);
   const [proReady, setProReady] = useState(false);
+  const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
 
   // Form states
   const [sourcePath, setSourcePath] = useState("");
@@ -97,12 +98,13 @@ export default function StudioDashboard() {
         api.getSettings(),
       ]);
       setProReady(h.pro_gemini_ready);
-      setVoices(p.voices);
-      setSubStyles(p.subtitle_styles);
+      if (p.voices.length > 0) setVoices(p.voices);
+      if (p.subtitle_styles.length > 0) setSubStyles(p.subtitle_styles);
       setJobs(j);
       setWhisperModel(s.whisper_model || "base");
+      setBackendConnected(true);
     } catch {
-      // backend might be booting
+      setBackendConnected(false);
     }
   };
 
@@ -208,6 +210,20 @@ export default function StudioDashboard() {
               16:9 Kino Formati
             </span>
           </div>
+
+          {backendConnected === false && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-100">
+              <span>
+                Dava Uzdaub Backend serveri ulanmagan. Kompyuterda <code className="rounded bg-black/40 px-1.5 py-0.5 font-mono">./start.sh</code> ni ishga tushiring yoki Server URL kiriting.
+              </span>
+              <Link
+                href="/settings"
+                className="rounded-lg bg-amber-400 px-3 py-1.5 font-bold text-slate-950"
+              >
+                Server ulash
+              </Link>
+            </div>
+          )}
 
           {error && (
             <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
@@ -568,7 +584,7 @@ export default function StudioDashboard() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <Link
-                          href={`/jobs/${job.id}`}
+                          href={`/job?id=${job.id}`}
                           className="block truncate text-sm font-bold text-white hover:text-amber-300"
                         >
                           {job.title}
@@ -666,7 +682,7 @@ export default function StudioDashboard() {
                       )}
 
                       <Link
-                        href={`/jobs/${job.id}`}
+                        href={`/job?id=${job.id}`}
                         className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-amber-400/50 hover:text-amber-300"
                       >
                         <span>Studiyani ochish</span>

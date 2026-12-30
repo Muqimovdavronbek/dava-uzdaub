@@ -3,8 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "🎬 UzDub Studio ishga tushirilmoqda..."
-echo "   Backend API : http://0.0.0.0:8000 (Wi-Fi / Mobil ilova uchun ham ochiq)"
+echo "🎬 Dava Uzdaub ishga tushirilmoqda..."
+echo "   Backend API : http://0.0.0.0:8000 (GitHub Pages / Android APK uchun tayyor)"
 echo "   Web Studiya : http://127.0.0.1:3000"
 echo ""
 

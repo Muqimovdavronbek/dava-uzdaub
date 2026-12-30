@@ -76,7 +76,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/${_job?.title ?? widget.jobId}.$kind');
       await f.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(f.path)], text: 'UzDub Studio $kind subtitr');
+      await Share.shareXFiles([XFile(f.path)], text: 'Dava Uzdaub $kind subtitr');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));

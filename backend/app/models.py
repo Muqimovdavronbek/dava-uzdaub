@@ -102,5 +102,5 @@ class UpgradeToDubbingRequest(BaseModel):
 
 class VoicePreviewRequest(BaseModel):
     preset_id: str
-    text: str = "Salom! Men UzDub Studio kino va anime dublyaj ovoziman. Bugun ajoyib sarguzasht boshlanadi!"
+    text: str = "Salom! Men Dava Uzdaub kino va anime dublyaj ovoziman. Bugun ajoyib sarguzasht boshlanadi!"
     engine_mode: EngineMode = "free"

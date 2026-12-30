@@ -19,7 +19,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { api, formatTimecode } from "@/lib/api";
+import { api, DEFAULT_SUBTITLE_STYLES, formatTimecode, getDownloadUrl } from "@/lib/api";
 import type {
   GlossaryEntry,
   JobRecord,
@@ -94,7 +94,7 @@ const SOURCE_SAMPLES: Record<SourceLanguage, string> = {
 
 export default function AutoSubtitlesPage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [subStyles, setSubStyles] = useState<SubtitleStyleOption[]>([]);
+  const [subStyles, setSubStyles] = useState<SubtitleStyleOption[]>(DEFAULT_SUBTITLE_STYLES);
   const [proReady, setProReady] = useState(false);
 
   const [sourcePath, setSourcePath] = useState("");
@@ -652,7 +652,7 @@ export default function AutoSubtitlesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <Link
-                          href={`/jobs/${job.id}`}
+                          href={`/job?id=${job.id}`}
                           className="block truncate text-sm font-bold text-white hover:text-sky-300"
                         >
                           {job.title}
@@ -711,7 +711,7 @@ export default function AutoSubtitlesPage() {
                         {job.status === "completed" && (
                           <>
                             <a
-                              href={`/api/jobs/${job.id}/download/srt`}
+                              href={getDownloadUrl(job.id, "srt")}
                               download
                               className="flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
                             >
@@ -719,7 +719,7 @@ export default function AutoSubtitlesPage() {
                               SRT
                             </a>
                             <a
-                              href={`/api/jobs/${job.id}/download/ass`}
+                              href={getDownloadUrl(job.id, "ass")}
                               download
                               className="flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/30"
                             >
@@ -731,7 +731,7 @@ export default function AutoSubtitlesPage() {
                       </div>
 
                       <Link
-                        href={`/jobs/${job.id}`}
+                        href={`/job?id=${job.id}`}
                         className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:border-sky-400/50 hover:text-sky-300"
                       >
                         <span>Sozlash / Tahrirlash</span>

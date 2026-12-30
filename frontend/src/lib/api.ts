@@ -9,10 +9,103 @@ import type {
   VoicePreset,
 } from "./types";
 
-const API_BASE = "";
+const STORAGE_KEY = "dava_uzdaub_backend_url";
+
+export const DEFAULT_VOICES: VoicePreset[] = [
+  {
+    id: "cinema_baritone",
+    name: "Kino Diktor (Chuqur Bariton)",
+    gender: "male",
+    description: "Klassik o‘zbek kino-dublyaj diktori — iliq, vazmin va o‘ziga xos chiroyli ovoz",
+    edge_voice: "uz-UZ-SardorNeural",
+  },
+  {
+    id: "hero_male",
+    name: "Bosh Qahramon (Erkak)",
+    gender: "male",
+    description: "Tiniq, ishonchli va energetik bosh qahramon ovozi",
+    edge_voice: "uz-UZ-SardorNeural",
+  },
+  {
+    id: "anime_youth_male",
+    name: "Yosh Yigit / Anime Qahramon",
+    gender: "male",
+    description: "Jonli, yosh va dinamik anime bosh qahramoni tembri",
+    edge_voice: "uz-UZ-SardorNeural",
+  },
+  {
+    id: "hero_female",
+    name: "Bosh Qahramon (Ayol)",
+    gender: "female",
+    description: "Mayin, tabiiy va ifodali ayol qahramon ovozi",
+    edge_voice: "uz-UZ-MadinaNeural",
+  },
+  {
+    id: "anime_girl",
+    name: "Qizaloq / Jonli Anime Ayol",
+    gender: "female",
+    description: "Yorqin, tiniq va quvnoq anime qahramon qiz ovozi",
+    edge_voice: "uz-UZ-MadinaNeural",
+  },
+  {
+    id: "warm_female",
+    name: "Vazmin Ayol / Hikoyachi",
+    gender: "female",
+    description: "Iliq, bosiq va chuqur hikoyachi ayol ovozi",
+    edge_voice: "uz-UZ-MadinaNeural",
+  },
+];
+
+export const DEFAULT_SUBTITLE_STYLES: SubtitleStyleOption[] = [
+  {
+    id: "cinema_gold",
+    name: "Kino Oltin (Cinema Gold)",
+    description: "Klassik kinoteatr uslubi — iliq oltin harflar, tiniq qora kontur va yumshoq soya",
+  },
+  {
+    id: "anime_clean",
+    name: "Anime Studiya (Fansub Clean)",
+    description: "Yorqin oq harflar, to‘q ko‘k-qora qalin kontur — anime uchun ideal o‘qilishi",
+  },
+  {
+    id: "netflix_white",
+    name: "Streaming Quti (Netflix Box)",
+    description: "Yarim shaffof qora fon ichida tiniq oq yozuv — yorqin kadrlarda ham mukammal ko‘rinadi",
+  },
+];
+
+export function isGithubPagesHost(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.hostname.endsWith("github.io");
+}
+
+export function getApiBase(): string {
+  if (typeof window === "undefined") return "";
+  const saved = window.localStorage.getItem(STORAGE_KEY)?.trim() || "";
+  if (saved) return saved.replace(/\/+$/, "");
+  if (isGithubPagesHost()) return "http://127.0.0.1:8000";
+  return "";
+}
+
+export function setApiBase(url: string): string {
+  const clean = url.trim().replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    if (clean) {
+      window.localStorage.setItem(STORAGE_KEY, clean);
+    } else {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+  return getApiBase();
+}
+
+export function getDownloadUrl(jobId: string, kind: string): string {
+  return `${getApiBase()}/api/jobs/${jobId}/download/${kind}`;
+}
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${url}`, {
+  const fullUrl = `${getApiBase()}${url}`;
+  const res = await fetch(fullUrl, {
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
@@ -48,18 +141,18 @@ export const api = {
     ),
 
   previewVoice: async (preset_id: string, text?: string): Promise<string> => {
-    const res = await fetch("/api/voices/preview", {
+    const res = await fetch(`${getApiBase()}/api/voices/preview`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         preset_id,
         text:
           text ||
-          "Salom! Men UzDub Studio kino va anime dublyaj ovoziman. Yangi sarguzasht boshlanmoqda!",
+          "Salom! Men Dava Uzdaub kino va anime dublyaj ovoziman. Yangi sarguzasht boshlanmoqda!",
         engine_mode: "free",
       }),
     });
-    if (!res.ok) throw new Error("Ovoz namunasini yuklab bo‘lmadi");
+    if (!res.ok) throw new Error("Ovoz namunasini yuklab bo‘lmadi (Backend ishga tushganini tekshiring)");
     const blob = await res.blob();
     return URL.createObjectURL(blob);
   },
@@ -115,7 +208,7 @@ export const api = {
     }),
 
   previewSegment: async (jobId: string, segId: number): Promise<string> => {
-    const res = await fetch(`/api/jobs/${jobId}/segments/${segId}/preview`, {
+    const res = await fetch(`${getApiBase()}/api/jobs/${jobId}/segments/${segId}/preview`, {
       method: "POST",
     });
     if (!res.ok) throw new Error("Segment ovozini yaratib bo‘lmadi");
@@ -160,6 +253,11 @@ export function formatTimecode(sec: number): string {
 }
 
 export function getWsUrl(jobId: string): string {
+  const base = getApiBase();
+  if (base) {
+    const wsBase = base.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://");
+    return `${wsBase}/ws/jobs/${jobId}`;
+  }
   if (typeof window === "undefined") return `ws://127.0.0.1:8000/ws/jobs/${jobId}`;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${proto}//${window.location.hostname}:8000/ws/jobs/${jobId}`;

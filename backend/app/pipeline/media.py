@@ -424,7 +424,7 @@ async def mux_final_video(
                 "-metadata:s:a:0",
                 "language=uzb",
                 "-metadata:s:a:0",
-                "title=UzDub Studio (O'zbekcha)",
+                "title=Dava Uzdaub (O'zbekcha)",
                 "-disposition:a:0",
                 "default",
                 "-disposition:a:1",
@@ -533,7 +533,7 @@ async def mux_subtitle_only_video(
     output_format: str = "mkv",
     subtitle_mode: str = "soft",
     lang_code: str = "uzb",
-    sub_title: str = "UzDub Studio Subtitr",
+    sub_title: str = "Dava Uzdaub Subtitr",
 ) -> Path:
     """
     Standalone subtitle video export: keeps original audio untouched (-c:a copy)

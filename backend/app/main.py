@@ -20,9 +20,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="UzDub Studio API",
-    description="Xitoy, Ingliz, Rus va Koreys film/animelarini o‘zbek tiliga professional 16:9 dublyaj studiyasi",
-    version="1.0.0",
+    title="Dava Uzdaub API",
+    description="Dava Uzdaub — Xitoy, Ingliz, Rus va Koreys film/animelarini o‘zbek tiliga dublyaj va ko‘p tilli 16:9 subtitr studiyasi",
+    version="1.1.0",
     lifespan=lifespan,
 )
 

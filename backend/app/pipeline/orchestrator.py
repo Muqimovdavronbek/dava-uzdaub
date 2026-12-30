@@ -423,9 +423,9 @@ class JobManager:
             title_map = {"uz": "O‘zbekcha", "en": "English", "ru": "Русский", "ko": "한국어", "zh": "中文"}
             t_name = title_map.get(target_lang, target_lang.upper())
             sub_title = (
-                f"{t_name} + Asl til (UzDub)"
+                f"{t_name} + Asl til (Dava Uzdaub)"
                 if lang_mode == "bilingual"
-                else ("Asl til subtitri (UzDub)" if lang_mode == "source_only" else f"{t_name} subtitr (UzDub)")
+                else ("Asl til subtitri (Dava Uzdaub)" if lang_mode == "source_only" else f"{t_name} subtitr (Dava Uzdaub)")
             )
             lang_tag = (
                 iso_map.get(target_lang, "und")
