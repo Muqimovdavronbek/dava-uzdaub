@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+workspace_data/
+*.db
+*.mkv
+*.mp4
+*.wav
+*.flac
