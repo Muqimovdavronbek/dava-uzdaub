@@ -83,7 +83,7 @@ export function getApiBase(): string {
   if (typeof window === "undefined") return "";
   const saved = window.localStorage.getItem(STORAGE_KEY)?.trim() || "";
   if (saved) return saved.replace(/\/+$/, "");
-  if (isGithubPagesHost()) return "http://127.0.0.1:8000";
+  if (isGithubPagesHost()) return "http://127.0.0.1:8765";
   return "";
 }
 
@@ -258,7 +258,7 @@ export function getWsUrl(jobId: string): string {
     const wsBase = base.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://");
     return `${wsBase}/ws/jobs/${jobId}`;
   }
-  if (typeof window === "undefined") return `ws://127.0.0.1:8000/ws/jobs/${jobId}`;
+  if (typeof window === "undefined") return `ws://127.0.0.1:8765/ws/jobs/${jobId}`;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.hostname}:8000/ws/jobs/${jobId}`;
+  return `${proto}//${window.location.hostname}:8765/ws/jobs/${jobId}`;
 }

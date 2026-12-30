@@ -4,12 +4,12 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "🎬 Dava Uzdaub ishga tushirilmoqda..."
-echo "   Backend API : http://0.0.0.0:8000 (GitHub Pages / Android APK uchun tayyor)"
+echo "   Backend API : http://0.0.0.0:8765 (GitHub Pages / Android APK uchun tayyor)"
 echo "   Web Studiya : http://127.0.0.1:3000"
 echo ""
 
 cd "$ROOT_DIR/backend"
-"$ROOT_DIR/backend/.venv/bin/python" -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+"$ROOT_DIR/backend/.venv/bin/python" -m uvicorn app.main:app --host 0.0.0.0 --port 8765 &
 BACKEND_PID=$!
 
 cd "$ROOT_DIR/frontend"

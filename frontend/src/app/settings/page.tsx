@@ -136,14 +136,14 @@ export default function SettingsPage() {
           <code className="rounded bg-slate-950 px-1.5 py-0.5 font-mono text-amber-300">
             ./start.sh
           </code>{" "}
-          ni yoqing (<code className="font-mono">http://127.0.0.1:8000</code>) yoki VPS serveringiz manzilini kiriting.
+          ni yoqing (<code className="font-mono">http://127.0.0.1:8765</code>) yoki VPS serveringiz manzilini kiriting.
         </p>
 
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
-            placeholder="http://127.0.0.1:8000 yoki https://api.dava-uzdaub.uz"
+            placeholder="http://127.0.0.1:8765 yoki https://api.dava-uzdaub.uz"
             className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400"
           />
           <button
